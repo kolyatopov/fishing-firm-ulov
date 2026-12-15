@@ -23,7 +23,7 @@ public class SaleProcessor
     {
         decimal baseSum = _items.Sum(i => i.PricePerKg * i.WeightKg);
         decimal weight = _items.Sum(i => i.WeightKg);
-        return _pricing.Apply(baseSum, weight);
+        return Math.Round(_pricing.Apply(baseSum, weight), 2); // округление до копеек
     }
 
     public string BuildInvoice()
