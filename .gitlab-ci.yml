@@ -1,0 +1,51 @@
+stages: [build, test, analyze, package, deploy_stage, deploy_prod]
+
+variables:
+  IMAGE_TAG: "$CI_REGISTRY_IMAGE/ulov-api:$CI_COMMIT_SHORT_SHA"
+
+build_backend:
+  stage: build
+  image: mcr.microsoft.com/dotnet/sdk:8.0
+  script:
+    - dotnet restore FishingFirm.sln
+    - dotnet build FishingFirm.sln -c Release --no-restore
+
+unit_tests:
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:8.0
+  script:
+    - dotnet test --configuration Release --collect:"XPlat Code Coverage" --logger:"junit"
+  artifacts:
+    reports:
+      junit: "**/TestResults/*.xml"
+
+static_analysis:
+  stage: analyze
+  script:
+    - sonar-scanner -Dsonar.projectKey=fishing-firm-ulov -Dsonar.qualitygate.wait=true
+
+package_docker:
+  stage: package
+  script:
+    - docker build -t $IMAGE_TAG -f src/FishingFirm.Api/Dockerfile .
+    - docker push $IMAGE_TAG
+
+deploy_stage:
+  stage: deploy_stage
+  environment:
+    name: stage
+    url: https://stage.ulov.local
+  script:
+    - docker compose -f docker-compose.stage.yml up -d
+    - curl -f https://stage.ulov.local/health
+
+deploy_prod:
+  stage: deploy_prod
+  environment:
+    name: production
+    url: https://ulov.local
+  when: manual
+  only:
+    - tags
+  script:
+    - ./scripts/blue_green_switch.sh $IMAGE_TAG
