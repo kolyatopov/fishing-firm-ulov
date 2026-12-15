@@ -1,0 +1,17 @@
+# .NET / C#
+bin/
+obj/
+*.user
+*.suo
+TestResults/
+coverage*.xml
+
+# Frontend
+node_modules/
+dist/
+
+# IDE & OS
+.vs/
+.idea/
+.DS_Store
+*.log
